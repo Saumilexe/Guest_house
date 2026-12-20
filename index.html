@@ -22,6 +22,7 @@ h1,h2,h3{font-family:'Bricolage Grotesque',Georgia,sans-serif;margin:0;letter-sp
 .top::after{content:"";position:absolute;right:-80px;top:-120px;width:360px;height:360px;border-radius:50%;background:radial-gradient(circle,#00b5ef66,transparent 70%);animation:pulse 6s ease-in-out infinite alternate}
 @keyframes pulse{to{transform:scale(1.3) translate(-30px,30px)}}
 .bar{display:flex;justify-content:space-between;align-items:center;gap:14px;position:relative;z-index:1;flex-wrap:wrap}
+.bar-actions{display:flex;align-items:center;justify-content:flex-end;gap:14px;flex-wrap:wrap;margin-left:auto}
 .brand{display:flex;align-items:center;gap:12px;font:800 22px 'Bricolage Grotesque'}
 .top h1{max-width:1200px;font-size:clamp(32px,5vw,54px);margin:34px auto 0;text-align:center;position:relative;z-index:1;animation:in .8s both}.top p{max-width:1200px;margin:8px auto 0;text-align:center;opacity:.85;position:relative;z-index:1;animation:in .8s .1s both}
 @keyframes in{from{opacity:0;transform:translateY(20px)}}
@@ -100,7 +101,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--cy);box-shadow:0 0 0 
 </style>
 </head>
 <body>
-<header class="top"><div class="bar"><div class="brand"><svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#00b5ef"/><circle cx="20" cy="17" r="5.5" fill="#fff"/><path d="M17.5 20h5l1.5 13h-8z" fill="#fff"/></svg>SBI Guest Houses</div><button class="btn" id="add">+ Add guest house</button></div>
+<header class="top"><div class="bar"><div class="brand"><svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#00b5ef"/><circle cx="20" cy="17" r="5.5" fill="#fff"/><path d="M17.5 20h5l1.5 13h-8z" fill="#fff"/></svg>SBI Guest Houses</div><div class="bar-actions"><button class="btn" id="add">+ Add guest house</button></div></div>
 <h1>Guest house management</h1><p>Manage properties, bookings and guest requests in one place.</p></header>
 <main id="app"><div class="lock" id="lock">Loading…</div></main>
 <div class="bk" id="bk"></div><aside class="dr" id="dr" aria-label="Guest house details"></aside><div class="toast" id="toast" role="status"></div>
@@ -204,7 +205,7 @@ const sbDB=sb=>{const ld={};return{doc:p=>{const[k,id]=p.split('/');return{set:a
  collection:k=>({onSnapshot:(f,e)=>{const load=async()=>{const{data,error}=await sb.from(k).select('id,data');if(error){e&&e(error);return}f({docs:data.map(r=>({id:r.id,data:()=>r.data}))})};ld[k]=load;load();sb.channel('rt-'+k).on('postgres_changes',{event:'*',schema:'public',table:k},load).subscribe()}})}};
 function login(sb){$('#add').hidden=true;$('#lock').innerHTML=`<form id="lf" class="lf"><h2>Admin sign in</h2><label for="le">Email</label><input id="le" type="email" autocomplete="username" required><label for="lp">Password</label><input id="lp" type="password" autocomplete="current-password" required><div class="err" id="lr" role="alert"></div><button class="btn" type="submit" id="ls">Sign in</button></form>`;
  $('#lf').onsubmit=async e=>{e.preventDefault();$('#ls').disabled=true;$('#lr').textContent='';const{error}=await sb.auth.signInWithPassword({email:$('#le').value.trim(),password:$('#lp').value});if(error){$('#lr').textContent=error.status===429?'Too many attempts. Try again in a few minutes.':/confirm/i.test(error.message)?'This email is not confirmed yet. In Supabase, open the user and confirm it, or recreate it with Auto Confirm User ticked.':'Wrong email or password. ('+error.message+')';$('#ls').disabled=false}}}
-function start(db,sb){DB=db;$('#add').hidden=false;shell();if(!$('#so')){const so=document.createElement('button');so.id='so';so.className='btn ghost';so.textContent='Sign out';so.onclick=()=>sb.auth.signOut().then(()=>location.reload());$('.bar').appendChild(so)}
+function start(db,sb){DB=db;$('#add').hidden=false;shell();if(!$('#so')){const so=document.createElement('button');so.id='so';so.className='btn ghost';so.textContent='Sign out';so.onclick=()=>sb.auth.signOut().then(()=>location.reload());$('.bar-actions').appendChild(so)}
  const t=setTimeout(()=>{if(!loaded)$('#grid').innerHTML='<div class="empty"><h3>Could not load</h3><p>Refresh the page to try again.</p></div>'},10000);
  db.collection('bookings').onSnapshot(s=>{B=s.docs.map(d=>({...d.data(),id:d.id}));render();renderB();if(mode==='bview')bview(cur)},()=>{});
  db.collection('houses').onSnapshot(s=>{loaded=true;clearTimeout(t);H=s.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>String(a.name).localeCompare(b.name));render();renderB();if(mode==='view')view(cur)},x=>{clearTimeout(t);$('#grid').innerHTML='<div class="empty"><h3>Could not load</h3><p>Check your Supabase tables and policies.</p><p><small>'+esc((x&&x.message)||'Unknown error')+(x&&x.code?' ('+esc(x.code)+')':'')+'</small></p></div>'})}
