@@ -2,6 +2,23 @@ BEGIN;
 
 CREATE EXTENSION IF NOT EXISTS btree_gist;
 
+CREATE OR REPLACE FUNCTION public.booking_date_from_iso(date_text text)
+RETURNS date
+LANGUAGE sql
+IMMUTABLE
+STRICT
+PARALLEL SAFE
+SET search_path = ''
+AS $function$
+  SELECT pg_catalog.make_date(
+    pg_catalog.substr(date_text, 1, 4)::pg_catalog.int4,
+    pg_catalog.substr(date_text, 6, 2)::pg_catalog.int4,
+    pg_catalog.substr(date_text, 9, 2)::pg_catalog.int4
+  )
+$function$;
+
+GRANT EXECUTE ON FUNCTION public.booking_date_from_iso(text) TO authenticated;
+
 DO $$
 BEGIN
   IF EXISTS (
@@ -24,7 +41,8 @@ BEGIN
     SELECT 1
     FROM public.bookings
     WHERE data->>'st' IN ('confirmed', 'blocked')
-      AND (data->>'from')::date >= (data->>'to')::date
+      AND public.booking_date_from_iso(data->>'from')
+          >= public.booking_date_from_iso(data->>'to')
   ) THEN
     RAISE EXCEPTION
       'Fix active bookings whose check-out is not after check-in before applying this migration';
@@ -48,8 +66,16 @@ BEGIN
      AND a.data->>'hid' = b.data->>'hid'
     WHERE a.data->>'st' IN ('confirmed', 'blocked')
       AND b.data->>'st' IN ('confirmed', 'blocked')
-      AND daterange((a.data->>'from')::date, (a.data->>'to')::date, '[)')
-          && daterange((b.data->>'from')::date, (b.data->>'to')::date, '[)')
+      AND daterange(
+            public.booking_date_from_iso(a.data->>'from'),
+            public.booking_date_from_iso(a.data->>'to'),
+            '[)'
+          )
+          && daterange(
+            public.booking_date_from_iso(b.data->>'from'),
+            public.booking_date_from_iso(b.data->>'to'),
+            '[)'
+          )
   ) THEN
     RAISE EXCEPTION
       'Resolve existing overlapping confirmed bookings or blocked dates before applying this migration';
@@ -73,7 +99,11 @@ ALTER TABLE public.bookings
   ADD CONSTRAINT bookings_no_overlapping_active_dates
   EXCLUDE USING gist (
     (data->>'hid') WITH =,
-    daterange((data->>'from')::date, (data->>'to')::date, '[)') WITH &&
+    daterange(
+      public.booking_date_from_iso(data->>'from'),
+      public.booking_date_from_iso(data->>'to'),
+      '[)'
+    ) WITH &&
   )
   WHERE (data->>'st' IN ('confirmed', 'blocked'));
 
