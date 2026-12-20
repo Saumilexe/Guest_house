@@ -105,6 +105,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--cy);box-shadow:0 0 0 
 <main id="app"><div class="lock" id="lock">Loading…</div></main>
 <div class="bk" id="bk"></div><aside class="dr" id="dr" aria-label="Guest house details"></aside><div class="toast" id="toast" role="status"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="/config.js"></script>
 <script>
 const $=s=>document.querySelector(s),esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const inr=n=>'\u20b9'+(+n||0).toLocaleString('en-IN');
@@ -197,7 +198,6 @@ document.addEventListener('click',e=>{const x=e.target.closest('[data-t],[data-m
 document.addEventListener('change',e=>{if(e.target.id==='ch'){CH=e.target.value;renderB()}if(e.target.id==='cp'){CP=e.target.checked;renderB()}});
 function localDB(){const rd=k=>{try{return JSON.parse(localStorage.getItem('sbi_'+k))||{}}catch(e){return{}}},wr=(k,o)=>{try{localStorage.setItem('sbi_'+k,JSON.stringify(o))}catch(e){}},cb={},emit=k=>cb[k]&&cb[k]({docs:Object.entries(rd(k)).map(([id,v])=>({id,data:()=>v}))});
 return{doc:p=>{const[k,id]=p.split('/');return{set:async v=>{const o=rd(k);o[id]=v;wr(k,o);emit(k)},delete:async()=>{const o=rd(k);delete o[id];wr(k,o);emit(k)}}},collection:k=>({onSnapshot:f=>{cb[k]=f;emit(k)}})}}
-const SB_URL="https://uorocclohnpedhfyabmn.supabase.co",SB_KEY="PASTE_ANON_PUBLIC_KEY";
 const sbDB=sb=>{const ld={};return{doc:p=>{const[k,id]=p.split('/');return{set:async v=>{const{error}=await sb.from(k).upsert({id,data:JSON.parse(JSON.stringify(v))});if(error)throw error;ld[k]&&ld[k]()},delete:async()=>{const{error}=await sb.from(k).delete().eq('id',id);if(error)throw error;ld[k]&&ld[k]()}}},
  collection:k=>({onSnapshot:(f,e)=>{const load=async()=>{const{data,error}=await sb.from(k).select('id,data');if(error){e&&e(error);return}f({docs:data.map(r=>({id:r.id,data:()=>r.data}))})};ld[k]=load;load();sb.channel('rt-'+k).on('postgres_changes',{event:'*',schema:'public',table:k},load).subscribe()}})}};
 function login(sb){$('#add').hidden=true;$('#lock').innerHTML=`<form id="lf" class="lf"><h2>Admin sign in</h2><label for="le">Email</label><input id="le" type="email" autocomplete="username" required><label for="lp">Password</label><input id="lp" type="password" autocomplete="current-password" required><div class="err" id="lr" role="alert"></div><button class="btn" type="submit" id="ls">Sign in</button></form>`;
